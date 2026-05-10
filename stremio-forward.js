@@ -1,27 +1,22 @@
 var WidgetMetadata = {
-  id: "stremio.forward.bridge",
-  title: "Stremio Bridge",
-  description: "Loads Stremio/Plexio catalogs into Forward",
+  id: "plexio.forward.bridge",
+  title: "Plexio Bridge",
+  description: "Loads your Plexio catalogs into Forward",
   author: "Dwayne",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.1",
   modules: [
     {
       title: "Plexio Catalog",
-      description: "Load Plexio or Stremio catalog",
+      description: "Load your Plexio library",
       functionName: "loadCatalog",
       cacheDuration: 1800,
-      params: [
-        {
-          name: "manifestUrl",
-          title: "Manifest URL",
-          type: "input",
-          value: "YOUR_PLEXIO_MANIFEST_URL"
-        }
-      ]
+      params: []
     }
   ]
 };
+
+const PLEXIO_MANIFEST_URL = "https://plexio.stream/94415f7c-5c93-4b36-aec4-5bab946be477/eyJzZXJ2ZXJOYW1lIjoiSm9jZWx5bi5HcmltZXMiLCJkaXNjb3ZlcnlVcmwiOiJodHRwczovL3BsZXgtbnYzLmNvbW11bml0eWNkbi5jb206NDQzIiwic3RyZWFtaW5nVXJsIjoiaHR0cHM6Ly9wbGV4LW52My5jb21tdW5pdHljZG4uY29tOjQ0MyIsInNlY3Rpb25zIjpbeyJrZXkiOiIxIiwidGl0bGUiOiJNb3ZpZXMiLCJ0eXBlIjoibW92aWUifSx7ImtleSI6IjYiLCJ0aXRsZSI6Ik1vdmllcyAtIDRLIiwidHlwZSI6Im1vdmllIn0seyJrZXkiOiIyMyIsInRpdGxlIjoiTW92aWVzIC0gUmVtdXgiLCJ0eXBlIjoibW92aWUifSx7ImtleSI6IjI0IiwidGl0bGUiOiJNb3ZpZXMgLSBSZW11eCA0SyIsInR5cGUiOiJtb3ZpZSJ9LHsia2V5IjoiMTQiLCJ0aXRsZSI6IlNwb3J0cyAtIFBQViIsInR5cGUiOiJtb3ZpZSJ9LHsia2V5IjoiMTAiLCJ0aXRsZSI6IkFuaW1lIiwidHlwZSI6InNob3cifSx7ImtleSI6IjkiLCJ0aXRsZSI6IktpZHMiLCJ0eXBlIjoic2hvdyJ9LHsia2V5IjoiMyIsInRpdGxlIjoiVFYgU2hvd3MiLCJ0eXBlIjoic2hvdyJ9LHsia2V5IjoiNyIsInRpdGxlIjoiVFYgU2hvd3MgLSA0SyIsInR5cGUiOiJzaG93In0seyJrZXkiOiIyNSIsInRpdGxlIjoiVFYgU2hvd3MgLSBSZW11eCIsInR5cGUiOiJzaG93In0seyJrZXkiOiIyNiIsInRpdGxlIjoiVFYgU2hvd3MgLSBSZW11eCA0SyIsInR5cGUiOiJzaG93In1dLCJpbmNsdWRlVHJhbnNjb2RlT3JpZ2luYWwiOmZhbHNlLCJpbmNsdWRlVHJhbnNjb2RlRG93biI6ZmFsc2UsImluY2x1ZGVQbGV4VHYiOnRydWUsInZlcnNpb24iOiIwLjEuMTUiLCJhY2Nlc3NUb2tlbiI6ImtBMkpLQjFBMjZpMmE0RmtHenNTIn0=/manifest.json";
 
 function getBaseUrl(url) {
   return url.replace(/\/manifest\.json.*$/, "");
@@ -47,23 +42,21 @@ async function safeGetJson(url) {
   return raw;
 }
 
-async function loadCatalog(params) {
-  if (!params || !params.manifestUrl) {
-    throw new Error("Missing manifest URL");
-  }
-
-  const manifestUrl = params.manifestUrl;
+async function loadCatalog() {
+  const manifestUrl = PLEXIO_MANIFEST_URL;
   const baseUrl = getBaseUrl(manifestUrl);
 
   // Load manifest
   const manifest = await safeGetJson(manifestUrl);
 
   if (!manifest.catalogs || manifest.catalogs.length === 0) {
-    throw new Error("No catalogs found in manifest");
+    throw new Error("No catalogs found in Plexio manifest");
   }
 
-  // Use first catalog by default
-  const catalog = manifest.catalogs[0];
+  // Prefer Movies first, fallback to first catalog
+  let catalog =
+    manifest.catalogs.find(c => c.type === "movie") ||
+    manifest.catalogs[0];
 
   const type = catalog.type;
   const catalogId = catalog.id;
